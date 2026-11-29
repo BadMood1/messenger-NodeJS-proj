@@ -4,6 +4,7 @@ import { memo, useRef, useState, type RefObject } from "react";
 import type { Conversation } from "../../../features/conversations/conversations.types";
 import type { Message, ClientMessage } from "../../../features/messages/messages.types";
 import type { RequestRetryState } from "../../../lib/request-retry";
+import type { UserProfilePreview } from "../../../features/users/users.types";
 import { ChatHeader } from "./ChatHeader";
 import { ChatMessageHistory } from "./ChatMessageHistory";
 import { ChatComposer } from "./ChatComposer";
@@ -40,6 +41,7 @@ type ChatPanelProps = {
     firstUnreadMessageId: string | null;
     onRetryHistoryPage: () => void;
     onBack: () => void;
+    onOpenProfile: (user: UserProfilePreview) => void;
     isPeerTyping: boolean;
     isPeerOnline: boolean | null;
     peerLastSeenAt: string | null;
@@ -143,6 +145,7 @@ export const ChatPanel = memo(function ChatPanel(props: ChatPanelProps) {
                 isPeerOnline={props.isPeerOnline}
                 peerLastSeenAt={props.peerLastSeenAt}
                 onBack={props.onBack}
+                onOpenProfile={props.onOpenProfile}
             />
             <ChatMessageHistory
                 conversation={conversation}

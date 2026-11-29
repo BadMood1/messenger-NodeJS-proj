@@ -7,3 +7,6 @@ export type UserSearchResult = {
     image: string | null;
     friendshipStatus: UserFriendshipStatus;
 };
+
+// Публичные данные уже загруженного пользователя для первого UI профиля.
+export type UserProfilePreview = Pick<UserSearchResult, "id" | "name" | "username" | "image">;

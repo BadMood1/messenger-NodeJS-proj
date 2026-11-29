@@ -5,11 +5,14 @@ import { ConnectionStatus } from "../components/messenger/ConnectionStatus";
 import { ConversationSidebar } from "../components/messenger/ConversationSidebar";
 import { NavRail, type MessengerSection } from "../components/messenger/NavRail";
 import { FriendsPanel } from "../components/messenger/friends/FriendsPanel";
+import { UserProfileDialog } from "../components/messenger/profile/UserProfileDialog";
 import { useAuth } from "../features/auth/useAuth";
 import { useConversations } from "../features/conversations/useConversations";
 import type { Conversation } from "../features/conversations/conversations.types";
 import { useConversationRead } from "../features/conversations/useConversationRead";
 import { useFriendshipLists } from "../features/friends/useFriendshipLists";
+import { useProfileFriendship } from "../features/friends/useProfileFriendship";
+import type { UserProfilePreview } from "../features/users/users.types";
 import { useConversationMessages } from "../features/messages/useConversationMessages";
 import { useLastVisibleMessage } from "../features/messages/scroll/useLastVisibleMessage";
 import type { Message, MessageDeletedEvent } from "../features/messages/messages.types";
@@ -20,6 +23,9 @@ export const MessengerPage = () => {
     const { user, accessToken, authenticatedRequest, getAccessToken, resolveAccessTokenAfter401 } = useAuth();
     const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
     const [activeSection, setActiveSection] = useState<MessengerSection>("chats");
+    // "данные показываем
+    const [selectedProfile, setSelectedProfile] = useState<UserProfilePreview | null>(null);
+    const [isProfileOpen, setIsProfileOpen] = useState(false);
     const shellRef = useRef<HTMLElement | null>(null); // ссылка на элемент main
     const isAuthenticated = Boolean(accessToken);
 
@@ -31,6 +37,26 @@ export const MessengerPage = () => {
     });
     // const syncFriendshipLists = friendshipLists.syncFriendshipLists;
     const { syncFriendshipLists } = friendshipLists;
+    const profileFriendship = useProfileFriendship({
+        user: selectedProfile,
+        friendshipLists,
+        authenticatedRequest,
+    });
+
+    // Получает публичные данные пользователя из уже загруженного интерфейса.
+    // Сохраняет снимок и открывает общую модалку; при закрытии снимок остаётся для exit-анимации.
+    // Обновляет выбранный профиль и видимость окна.
+    const openUserProfile = useCallback((profile: UserProfilePreview) => {
+        setSelectedProfile(profile);
+        setIsProfileOpen(true);
+    }, []);
+
+    // Получает нажатие Profile в навигации, без аргументов.
+    // Передаёт авторизованного пользователя общему обработчику открытия профиля.
+    // Открывает собственный профиль на данных AuthProvider.
+    const openOwnProfile = useCallback(() => {
+        if (user) openUserProfile(user);
+    }, [user, openUserProfile]);
 
     // ------- СПИСОК ДИАЛОГОВ -------
     // Берём данные о диалогах из нашего хука
@@ -239,7 +265,7 @@ export const MessengerPage = () => {
     // Сохраняет ссылку обработчика между рендерами для memo(ChatPanel).
     const closeConversation = useCallback(() => setSelectedConversationId(null), []);
 
-    // Получает готовый DIRECT после нажатия на друга.
+    // Получает готовый DIRECT после выбора карточки или Message в профиле.
     // Добавляет его в sidebar, выбирает id и возвращает раздел Chats.
     // Запускает существующую историю сообщений без отдельного message flow для Friends.
     const handleFriendConversationReady = (conversation: Conversation) => {
@@ -311,6 +337,7 @@ export const MessengerPage = () => {
                 username={user?.username}
                 activeSection={activeSection}
                 onSelectSection={selectMessengerSection}
+                onOpenProfile={openOwnProfile}
             />
 
             <div className="flux-messenger-workspace" data-section={activeSection}>
@@ -333,6 +360,7 @@ export const MessengerPage = () => {
                         onSelectConversation={handleSelectConversation}
                         onDirectConversationOpened={handleDirectConversationOpened}
                         onSelectSection={selectMessengerSection}
+                        onOpenProfile={openOwnProfile}
                     />
                 </div>
 
@@ -376,6 +404,7 @@ export const MessengerPage = () => {
                             firstUnreadMessageId={firstUnreadMessageId}
                             onRetryHistoryPage={retryHistoryPage}
                             onBack={closeConversation}
+                            onOpenProfile={openUserProfile}
                             isPeerTyping={isPeerTyping}
                             isPeerOnline={isPeerOnline}
                             peerLastSeenAt={peerLastSeenAt}
@@ -395,11 +424,28 @@ export const MessengerPage = () => {
                             conversations={conversations}
                             onSelectSection={selectMessengerSection}
                             onConversationReady={handleFriendConversationReady}
+                            onOpenProfile={openUserProfile}
+                            onOpenOwnProfile={openOwnProfile}
                         />
                     </div>
                 </div>
             </div>
             <ConnectionStatus status={connectionStatus} />
+            <UserProfileDialog
+                key={selectedProfile?.id}
+                user={selectedProfile}
+                isOpen={isProfileOpen}
+                isOwnProfile={selectedProfile?.id === user?.id}
+                isConversationOpen={
+                    activeSection === "chats" && selectedConversation?.user?.id === selectedProfile?.id
+                }
+                friendship={profileFriendship}
+                onRemoveFriend={friendshipLists.removeFriendAndSyncState}
+                conversations={conversations}
+                onConversationReady={handleFriendConversationReady}
+                presence={selectedProfile ? presenceByUserId.get(selectedProfile.id) : undefined}
+                onOpenChange={setIsProfileOpen}
+            />
         </main>
     );
 };

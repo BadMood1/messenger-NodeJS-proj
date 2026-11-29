@@ -6,9 +6,10 @@ type NavRailProps = {
     username?: string;
     activeSection: MessengerSection;
     onSelectSection: (section: MessengerSection) => void;
+    onOpenProfile: () => void;
 };
 
-export const NavRail = ({ username = "bmoood", activeSection, onSelectSection }: NavRailProps) => {
+export const NavRail = ({ username = "bmoood", activeSection, onSelectSection, onOpenProfile }: NavRailProps) => {
     const avatarLetter = username.charAt(0).toUpperCase();
 
     return (
@@ -52,10 +53,10 @@ export const NavRail = ({ username = "bmoood", activeSection, onSelectSection }:
 
             <div className="flex flex-col items-center gap-4">
                 <div className="flex flex-col items-center gap-1.5">
-                    <div className="flux-nav-avatar">
+                    <button type="button" className="flux-nav-avatar cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400" aria-label="Open your profile" onClick={onOpenProfile}>
                         {avatarLetter}
                         <span aria-hidden="true" />
-                    </div>
+                    </button>
                 </div>
 
                 <button type="button" className="flux-icon-button" aria-label="Settings">

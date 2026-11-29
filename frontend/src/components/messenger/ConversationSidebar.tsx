@@ -23,6 +23,7 @@ type ConversationSidebarProps = {
     onSelectConversation: (id: string) => void;
     onDirectConversationOpened: (conversation: Conversation) => void;
     onSelectSection: (section: MessengerSection) => void;
+    onOpenProfile: () => void;
 };
 
 // Получает дату последнего сообщения или дату создания пустого диалога.
@@ -151,6 +152,7 @@ export const ConversationSidebar = ({
     onSelectConversation,
     onDirectConversationOpened,
     onSelectSection,
+    onOpenProfile,
 }: ConversationSidebarProps) => {
     const [searchQuery, setSearchQuery] = useState("");
     const searchInputRef = useRef<HTMLInputElement>(null);
@@ -259,7 +261,7 @@ export const ConversationSidebar = ({
                 )}
             </div>
 
-            <MessengerMobileNav activeSection="chats" onSelectSection={onSelectSection} />
+            <MessengerMobileNav activeSection="chats" onSelectSection={onSelectSection} onOpenProfile={onOpenProfile} />
         </aside>
     );
 };
