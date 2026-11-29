@@ -1,12 +1,13 @@
 import type { UserFriendshipStatus } from "../friends/friends.types";
 
-export type UserSearchResult = {
+export type UserProfilePreview = {
     id: string;
     name: string;
     username: string;
     image: string | null;
-    friendshipStatus: UserFriendshipStatus;
+    updatedAt?: string;
 };
 
-// Публичные данные уже загруженного пользователя для первого UI профиля.
-export type UserProfilePreview = Pick<UserSearchResult, "id" | "name" | "username" | "image">;
+export type UserSearchResult = UserProfilePreview & { friendshipStatus: UserFriendshipStatus };
+export type UserProfileUpdate = UserProfilePreview & { updatedAt: string };
+export type ProfileInput = Pick<UserProfilePreview, "name" | "username">;

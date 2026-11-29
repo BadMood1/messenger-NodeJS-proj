@@ -4,7 +4,7 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 
 // ------- ЗАПРОС И ОТВЕТ PRESENCE -------
-// Список собеседников определяет backend по userId из JWT, а не по данным клиента.
+// Свой статус и список собеседников определяет backend по userId из JWT, а не по данным клиента.
 const presenceRequestSchema = z.object({}).strict();
 
 type PresenceResponse =
@@ -19,7 +19,7 @@ type PresenceResponse =
     | { ok: false; error: string };
 
 // Получает Socket.IO-сервер и функцию чтения текущего online-статуса.
-// Создаёт функции запроса статусов собеседников и доставки изменений участникам DIRECT-диалогов.
+// Создаёт запрос своего статуса и статусов собеседников и доставку изменений участникам DIRECT-диалогов.
 // Возвращает регистрацию обработчика и функцию отправки presence:updated.
 export const createPresenceHandlers = (io: Server, isUserOnline: (userId: string) => boolean) => {
     // Для каждого пользователя запоминаем версию последней начатой смены статуса.
@@ -29,7 +29,7 @@ export const createPresenceHandlers = (io: Server, isUserOnline: (userId: string
 
     // ------- ДОСТАВКА ИЗМЕНЕНИЙ СТАТУСА -------
     // Получает id пользователя и время появления первой либо ухода последней активной вкладки.
-    // Сохраняет lastSeenAt, находит собеседников и отправляет им текущий статус вместе со временем.
+    // Сохраняет lastSeenAt, находит собеседников и отправляет им и своим вкладкам статус вместе со временем.
     // Завершает доставку без исключения наружу; ошибку БД записывает в серверный лог.
     const publishPresenceChanged = async (userId: string, lastSeenAt: Date) => {
         const presenceVersion = ++nextPresenceVersion;
@@ -62,8 +62,8 @@ export const createPresenceHandlers = (io: Server, isUserOnline: (userId: string
                 }),
             ]);
 
-            // Если запрос устарел или уведомлять некого, дополнительное чтение БД не нужно.
-            if (pendingPresenceVersions.get(userId) !== presenceVersion || !recipients.length) return;
+            // Если запрос устарел, дополнительное чтение БД не нужно.
+            if (pendingPresenceVersions.get(userId) !== presenceVersion) return;
 
             // Если UPDATE вернул пользователя, используем его время без отдельного SELECT.
             // Если обновления не было (время в БД такое же или новее), читаем сохранённое значение.
@@ -74,7 +74,7 @@ export const createPresenceHandlers = (io: Server, isUserOnline: (userId: string
             // Во время findUnique мог начаться новый вызов, чекаем версию
             if (pendingPresenceVersions.get(userId) !== presenceVersion || !user) return;
 
-            const rooms = recipients.map((recipient) => `user:${recipient.userId}`);
+            const rooms = [`user:${userId}`, ...recipients.map((recipient) => `user:${recipient.userId}`)];
 
             // За время запроса к БД пользователь мог переподключиться: читаем статус именно сейчас.
             io.to(rooms).emit("presence:updated", {
@@ -94,13 +94,13 @@ export const createPresenceHandlers = (io: Server, isUserOnline: (userId: string
 
     // ------- ЗАПРОС НАЧАЛЬНОГО СТАТУСА -------
     // Получает socket с проверенным userId из JWT.
-    // Подключает обработчик presence:get для запроса статусов всех DIRECT-собеседников пользователя.
+    // Подключает presence:get для запроса своего статуса и статусов всех DIRECT-собеседников.
     // Ответ на запрос отправляет только запросившему клиенту через acknowledgement.
     const registerPresenceHandlers = (socket: Socket) => {
         const userId: string = socket.data.userId;
 
         // Получает пустой payload и функцию ответа sendPresenceResponse от Socket.IO.
-        // Проверяет срок JWT, находит только своих DIRECT-собеседников и читает их online-статусы.
+        // Проверяет срок JWT, находит себя и своих DIRECT-собеседников и читает их online-статусы.
         // Возвращает список с isOnline и lastSeenAt только запросившей вкладке.
         const handlePresenceRequest = async (
             payload: unknown,
@@ -121,16 +121,16 @@ export const createPresenceHandlers = (io: Server, isUserOnline: (userId: string
 
             try {
                 // id пользователя берём из socket, а не из payload: чужие собеседники не попадут в ответ.
-                const otherMembers = await prisma.conversationMember.findMany({
+                const users = await prisma.user.findMany({
                     where: {
-                        userId: { not: userId },
-                        conversation: {
-                            type: "DIRECT",
-                            members: { some: { userId } },
-                        },
+                        OR: [
+                            { id: userId },
+                            { conversationMembers: { some: { conversation: {
+                                type: "DIRECT", members: { some: { userId } },
+                            } } } },
+                        ],
                     },
-                    select: { userId: true, user: { select: { lastSeenAt: true } } },
-                    distinct: ["userId"], // одного собеседника возвращаем один раз
+                    select: { id: true, lastSeenAt: true }, // один пользователь — одна запись, даже при нескольких чатах
                 });
 
                 // После ожидания БД повторно проверяем соединение и срок JWT.
@@ -144,10 +144,10 @@ export const createPresenceHandlers = (io: Server, isUserOnline: (userId: string
                 sendPresenceResponse({
                     ok: true,
                     // список presences:
-                    presence: otherMembers.map((otherMember) => ({
-                        userId: otherMember.userId,
-                        isOnline: isUserOnline(otherMember.userId),
-                        lastSeenAt: otherMember.user.lastSeenAt?.toISOString() ?? null,
+                    presence: users.map((user) => ({
+                        userId: user.id,
+                        isOnline: isUserOnline(user.id),
+                        lastSeenAt: user.lastSeenAt?.toISOString() ?? null,
                     })),
                 });
             } catch {

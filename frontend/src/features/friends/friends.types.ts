@@ -1,9 +1,6 @@
-export type Friend = {
-    id: string;
-    name: string;
-    username: string;
-    image: string | null;
-};
+import type { UserProfilePreview } from "../users/users.types";
+
+export type Friend = UserProfilePreview;
 
 export type FriendRequestDirection = "incoming" | "outgoing";
 export type FriendRequestAction = "accept" | "delete";

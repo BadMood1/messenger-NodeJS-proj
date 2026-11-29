@@ -1,9 +1,6 @@
-export type MessageSender = {
-    id: string;
-    name: string;
-    username: string;
-    image: string | null;
-};
+import type { UserProfilePreview } from "../users/users.types";
+
+export type MessageSender = UserProfilePreview;
 
 export type Message = {
     id: string;
@@ -19,7 +16,7 @@ export type Message = {
         id: string;
         content: string;
         updatedAt: string; // Дата правки цитируемого сообщения, не самого ответа.
-        sender: Pick<MessageSender, "id" | "name" | "username">;
+        sender: Pick<MessageSender, "id" | "name" | "username" | "updatedAt">;
     } | null;
 };
 

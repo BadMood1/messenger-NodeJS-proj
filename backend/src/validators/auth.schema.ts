@@ -1,8 +1,8 @@
 import { z } from "zod";
+import { profileFields } from "./user.schema.js";
 
 export const registerSchema = z.object({
-    name: z.string().min(1),
-    username: z.string().min(3).max(32),
+    ...profileFields,
     email: z.string().email(),
     password: z.string().min(8),
 });

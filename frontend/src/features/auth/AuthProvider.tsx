@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { requestWithAuth, type AuthenticatedRequest } from "./authenticated-request";
-import { getMeRequest, loginRequest, refreshRequest, type User } from "./auth.api";
+import { getMeRequest, getMeWithAuthRequest, loginRequest, refreshRequest, type User } from "./auth.api";
 import { AuthContext } from "./auth-context";
+import type { UserProfileUpdate } from "../users/users.types";
 
 // При первом монтировании восстанавливает сессию через refresh cookie.
 // Через Context отдаёт user, accessToken, login и authenticatedRequest;
@@ -99,6 +100,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         [resolveAccessTokenAfter401],
     );
 
+    // Получает публичные данные своего пользователя из PATCH или socket.
+    // Обновляет профиль только при совпадении id и сохраняет email и прочие поля авторизации.
+    // Старое событие не заменяет более свежую версию пользователя.
+    const updateUser = useCallback((profile: UserProfileUpdate) => {
+        setUser((previous) => {
+            if (!previous || previous.id !== profile.id) return previous;
+            if (previous.updatedAt && Date.parse(previous.updatedAt) > Date.parse(profile.updatedAt)) return previous;
+            return { ...previous, ...profile };
+        });
+    }, []);
+
+    // Получает reconnect общего socket, без аргументов.
+    // Загружает свои данные и объединяет их с текущей авторизацией по id и дате.
+    // Восстанавливает изменения, пропущенные во вкладке без соединения.
+    const refreshUser = useCallback(async () => {
+        const currentUser = await getMeWithAuthRequest(authenticatedRequest);
+        if (currentUser.updatedAt) updateUser({ ...currentUser, updatedAt: currentUser.updatedAt });
+    }, [authenticatedRequest, updateUser]);
+
     // восстанавливаем авторизацию после запуска / перезагрузки приложения
     useEffect(() => {
         let cancelled = false; // старый async-запрос чтоб не менял React state после ухода со страницы
@@ -152,6 +172,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 authenticatedRequest,
                 getAccessToken,
                 resolveAccessTokenAfter401,
+                updateUser,
+                refreshUser,
             }}
         >
             {children}

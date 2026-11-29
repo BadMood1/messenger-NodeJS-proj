@@ -11,6 +11,8 @@ import type { UserProfilePreview } from "../../../features/users/users.types";
 import { getInitials } from "../../../lib/get-initials";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "../../ui/dialog";
 import { ProfileFriendshipButton } from "./ProfileFriendshipButton";
+import { OwnProfileEditor } from "./OwnProfileEditor";
+import type { ProfileEditing } from "../../../features/users/useUpdateProfile";
 
 type UserProfileDialogProps = {
     user: UserProfilePreview | null;
@@ -23,6 +25,7 @@ type UserProfileDialogProps = {
     onOpenChange: (isOpen: boolean) => void;
     onConversationReady: (conversation: Conversation) => void;
     onRemoveFriend: (userId: string) => Promise<void>;
+    editing: ProfileEditing;
 };
 
 // Получает пользователя, текущие отношения, диалоги и состояние окна.
@@ -39,8 +42,10 @@ export const UserProfileDialog = ({
     onOpenChange,
     onConversationReady,
     onRemoveFriend,
+    editing,
 }: UserProfileDialogProps) => {
     const { authenticatedRequest } = useAuth();
+    const [isEditing, setIsEditing] = useState(false);
     // при копировании username
     const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
     const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -96,9 +101,12 @@ export const UserProfileDialog = ({
     const actionsDisabled = friendship.isPending || openingUserId !== null;
 
     return (
-        <Dialog open={isOpen} onOpenChange={onOpenChange}>
+        <Dialog open={isOpen} onOpenChange={(open) => { if (!open) setIsEditing(false); onOpenChange(open); }}>
             <DialogContent
                 className="gap-0 p-0"
+                onEscapeKeyDown={(event) => {
+                    if (isEditing) { event.preventDefault(); setIsEditing(false); titleRef.current?.focus(); }
+                }}
                 onOpenAutoFocus={(event) => {
                     event.preventDefault();
                     conversationOpenedRef.current = false;
@@ -180,7 +188,7 @@ export const UserProfileDialog = ({
                             role="status"
                         >
                             {copyFeedback ||
-                                (presence && !isOwnProfile && (
+                                (presence && (
                                     <>
                                         {presence.isOnline && (
                                             <span
@@ -198,10 +206,12 @@ export const UserProfileDialog = ({
                         </div>
 
                         <div className="mt-5 border-t border-blue-100/70 pt-5 dark:border-white/7">
-                            {isOwnProfile ? (
+                            {isOwnProfile && isEditing ? (
+                                <OwnProfileEditor user={user} editing={editing} onFinish={() => { setIsEditing(false); titleRef.current?.focus(); }} />
+                            ) : isOwnProfile ? (
                                 <button
                                     type="button"
-                                    disabled
+                                    onClick={() => { editing.clearError(); setIsEditing(true); }}
                                     className="flux-friend-request-action min-h-11 w-full"
                                 >
                                     <Pencil size={16} aria-hidden="true" /> Edit profile

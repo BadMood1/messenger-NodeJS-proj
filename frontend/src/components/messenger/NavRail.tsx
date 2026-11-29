@@ -55,7 +55,6 @@ export const NavRail = ({ username = "bmoood", activeSection, onSelectSection, o
                 <div className="flex flex-col items-center gap-1.5">
                     <button type="button" className="flux-nav-avatar cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400" aria-label="Open your profile" onClick={onOpenProfile}>
                         {avatarLetter}
-                        <span aria-hidden="true" />
                     </button>
                 </div>
 

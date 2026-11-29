@@ -1,7 +1,7 @@
 import type { Friendship, User } from "../generated/prisma/client.js";
 import { publishToUser } from "./socket.js";
 
-type FriendRequestParticipant = Pick<User, "id" | "name" | "username" | "image">;
+type FriendRequestParticipant = Pick<User, "id" | "name" | "username" | "image" | "updatedAt">;
 type CreatedFriendRequest = Pick<Friendship, "id" | "createdAt"> & {
     sender: FriendRequestParticipant;
     receiver: FriendRequestParticipant;

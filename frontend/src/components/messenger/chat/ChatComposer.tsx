@@ -1,4 +1,6 @@
 import { Check, Plus, SendHorizontal, Smile, X } from "lucide-react";
+import { useContext } from "react";
+import { resolveUserProfile, UserProfilesContext } from "../../../features/users/user-profiles";
 
 import type { RequestRetryState } from "../../../lib/request-retry";
 import type { useChatComposer } from "./useChatComposer";
@@ -32,6 +34,7 @@ export const ChatComposer = ({
     onComposerTyping,
     onStopTyping,
 }: ChatComposerProps) => {
+    const profiles = useContext(UserProfilesContext);
     const {
         content,
         setContent,
@@ -44,6 +47,7 @@ export const ChatComposer = ({
         cancelReply,
         handleSubmit,
     } = composer;
+    const replySender = replyingMessage ? resolveUserProfile(replyingMessage.sender, profiles) : null;
 
     return (
         <footer className="shrink-0 border-t border-slate-200/60 p-3.5 dark:border-white/8 lg:p-4">
@@ -60,7 +64,7 @@ export const ChatComposer = ({
                 <div className="mb-2 flex items-center gap-3" aria-label="Reply preview">
                     <blockquote className="flux-reply-preview min-w-0 flex-1">
                         <span className="block truncate font-semibold">
-                            {replyingMessage.sender.name || replyingMessage.sender.username}
+                            {replySender?.name || replySender?.username}
                         </span>
                         <span className="block truncate opacity-80">{replyingMessage.content}</span>
                     </blockquote>

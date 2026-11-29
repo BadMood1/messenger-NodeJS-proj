@@ -81,10 +81,6 @@
         @apply relative flex h-10 w-10 items-center justify-center rounded-full border-2 border-white bg-linear-to-br from-sky-300 to-blue-600 text-sm font-semibold text-white shadow-sm shadow-blue-300/25 dark:border-slate-700 dark:from-cyan-600 dark:to-blue-700 dark:shadow-none;
     }
 
-    .flux-nav-avatar span {
-        @apply absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-400 dark:border-[#07172a] dark:bg-teal-400;
-    }
-
     .flux-icon-button {
         @apply flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-blue-50 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-400 dark:text-slate-400 dark:hover:bg-white/6 dark:hover:text-slate-100 dark:focus-visible:outline-cyan-400;
     }
