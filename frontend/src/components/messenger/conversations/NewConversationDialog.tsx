@@ -1,5 +1,5 @@
 import { ArrowRight, LoaderCircle, Plus, Search, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactElement } from "react";
 
 import { useAuth } from "../../../features/auth/useAuth";
 import { useUserSearch } from "../../../features/users/useUserSearch";
@@ -15,11 +15,14 @@ import {
     DialogTrigger,
 } from "../../ui/dialog";
 import { RequestRetryStatus } from "../RequestRetryStatus";
+import { focusChatComposerInput } from "../chat/useChatComposerFocus";
 
 type NewConversationDialogProps = {
     conversations: Conversation[];
     onDirectConversationOpened: (conversation: Conversation) => void;
     onSelectConversation: (conversationId: string) => void;
+    trigger?: ReactElement;
+    initialSearchQuery?: string;
 };
 
 type UserSearchResultsProps = {
@@ -112,22 +115,26 @@ const UserSearchResults = ({ search, openingUserId, onOpenConversationForUser }:
     );
 };
 
-// Вызывается кнопкой New chat в header списка диалогов.
+// Вызывается кнопкой New chat или предложением найти нового собеседника.
 // Управляет окном, поисковым вводом и передачей выбранного диалога родителю.
 // Возвращает trigger и модалку; запросы выполняются только при открытом окне.
 export const NewConversationDialog = ({
     conversations,
     onDirectConversationOpened,
     onSelectConversation,
+    trigger,
+    initialSearchQuery = "",
 }: NewConversationDialogProps) => {
     const [isOpen, setIsOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
     const searchInputRef = useRef<HTMLInputElement>(null);
+    const conversationOpenedRef = useRef(false);
     const { authenticatedRequest } = useAuth();
     const search = useUserSearch({ query: searchQuery, isEnabled: isOpen, authenticatedRequest });
 
     // !!! Получает готовый диалог из списка либо ответа POST.
     const handleConversationReady = (conversation: Conversation) => {
+        conversationOpenedRef.current = true;
         onDirectConversationOpened(conversation); // обновл. список. Вызыв. handleDirectConversationOpened из useConversations
         onSelectConversation(conversation.id); // выбир. чат. selectConversationFromUserSearch из Sidebar
         setIsOpen(false); // закрываем окно поиска
@@ -151,9 +158,10 @@ export const NewConversationDialog = ({
     // Меняет видимость, сохраняя содержимое на время анимации; GET отменит cleanup поиска.
     const changeDialogOpen = (open: boolean) => {
         if (open) {
+            conversationOpenedRef.current = false;
             resetConversationOpening();
             search.clearUserSearchResults();
-            setSearchQuery("");
+            setSearchQuery(initialSearchQuery);
         } else {
             cancelOpeningConversation();
         }
@@ -161,7 +169,7 @@ export const NewConversationDialog = ({
     };
 
     // Получает новый текст из поискового поля.
-    // Сбрасывает ошибку открытия предыдущего пользователя и обновляет username.
+    // Сбрасывает ошибку открытия предыдущего пользователя и обновляет поисковый текст.
     // Передаёт новый ввод в существующий debounce поиска.
     const changeUserSearch = (query: string) => {
         resetConversationOpening();
@@ -169,7 +177,7 @@ export const NewConversationDialog = ({
     };
 
     // Получает нажатие крестика внутри поискового поля.
-    // Очищает username и возвращает фокус в input.
+    // Очищает поисковый текст и возвращает фокус в input.
     // Показывает начальную подсказку; прежний поиск отменит хук.
     const clearUserSearch = () => {
         search.clearUserSearchResults();
@@ -180,14 +188,16 @@ export const NewConversationDialog = ({
     return (
         <Dialog open={isOpen} onOpenChange={changeDialogOpen}>
             <DialogTrigger asChild>
-                <button
-                    type="button"
-                    className="flux-icon-button shrink-0 lg:col-start-2 lg:row-start-1"
-                    aria-label="New chat"
-                    title="New chat"
-                >
-                    <Plus size={22} strokeWidth={1.8} aria-hidden="true" />
-                </button>
+                {trigger ?? (
+                    <button
+                        type="button"
+                        className="flux-icon-button shrink-0 lg:col-start-2 lg:row-start-1"
+                        aria-label="New chat"
+                        title="New chat"
+                    >
+                        <Plus size={22} strokeWidth={1.8} aria-hidden="true" />
+                    </button>
+                )}
             </DialogTrigger>
             <DialogContent
                 className="h-[min(32rem,calc(100dvh-2rem))] gap-0 p-0"
@@ -195,6 +205,18 @@ export const NewConversationDialog = ({
                     // Сразу фокусируем поиск, а не первую кнопку Close в header.
                     event.preventDefault();
                     searchInputRef.current?.focus();
+                }}
+                onCloseAutoFocus={(event) => {
+                    // После выбора собеседника фокусируем чат, когда focus trap уже снят.
+                    if (
+                        conversationOpenedRef.current &&
+                        focusChatComposerInput(
+                            document.querySelector<HTMLInputElement>(
+                                '.flux-panel-view-chat[data-active="true"] .flux-composer-input',
+                            ),
+                        )
+                    )
+                        event.preventDefault();
                 }}
             >
                 <div className="shrink-0 border-b border-blue-100/70 p-4 dark:border-white/7">
@@ -206,7 +228,7 @@ export const NewConversationDialog = ({
                             </button>
                         </DialogClose>
                     </div>
-                    <DialogDescription>Find someone by their username.</DialogDescription>
+                    <DialogDescription>Find someone by their name</DialogDescription>
                     <div className="flux-conversation-search mt-4">
                         <Search size={17} strokeWidth={1.8} aria-hidden="true" />
                         <input
@@ -215,8 +237,8 @@ export const NewConversationDialog = ({
                             value={searchQuery}
                             disabled={openingUserId !== null}
                             onChange={(event) => changeUserSearch(event.target.value)}
-                            placeholder="Search by username…"
-                            aria-label="Search users by username"
+                            placeholder="Search by name or username…"
+                            aria-label="Search users by name or username"
                         />
                         <button
                             type="button"

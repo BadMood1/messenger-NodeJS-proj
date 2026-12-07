@@ -22,7 +22,7 @@ type SearchUsersResponse = {
     users: UserSearchResult[];
 };
 
-// Получает username, функцию защищённых запросов и signal отмены.
+// Получает имя или username, функцию защищённых запросов и signal отмены.
 // Выполняет GET /users/search?q=... с общим timeout и обработкой HTTP-ошибок.
 // Возвращает до 20 найденных пользователей из фактического ответа backend.
 export const searchUsers = async (

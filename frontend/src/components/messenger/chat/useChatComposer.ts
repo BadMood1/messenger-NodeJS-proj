@@ -1,8 +1,11 @@
 import { useRef, useState, type FormEvent } from "react";
 
 import type { Message } from "../../../features/messages/messages.types";
+import { useChatComposerFocus } from "./useChatComposerFocus";
 
 type UseChatComposerOptions = {
+    conversationId: string | null;
+    isActive: boolean;
     messagesLoading: boolean;
     messagesError: string | null;
     onSendMessage: (content: string, replyTo?: Message) => void;
@@ -14,6 +17,8 @@ type UseChatComposerOptions = {
 // Управляет текстом, черновиком, режимами Reply/Edit и фокусом одного composer.
 // Возвращает его значения и обработчики для поля ввода и меню сообщений.
 export const useChatComposer = ({
+    conversationId,
+    isActive,
     messagesLoading,
     messagesError,
     onSendMessage,
@@ -35,7 +40,7 @@ export const useChatComposer = ({
     // Вызывается после закрытия диалога удаления.
     // Ставит фокус в существующий input composer.
     // Текст и режим ввода не изменяет.
-    const focusInput = () => composerInputRef.current?.focus();
+    const { focusInput } = useChatComposerFocus({ inputRef: composerInputRef, conversationId, isActive });
 
     // ==================== EDIT ====================
     // Edit
@@ -140,7 +145,11 @@ export const useChatComposer = ({
         } finally {
             submittingRef.current = false;
             setIsSubmitting(false);
-            composerInputRef.current?.focus();
+            // Поздний ответ Edit не забирает фокус у поиска или другого поля.
+            const input = composerInputRef.current;
+            if (input && (input.form?.contains(document.activeElement) || document.activeElement === document.body)) {
+                focusInput();
+            }
         }
     };
 

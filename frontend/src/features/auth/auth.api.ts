@@ -23,6 +23,19 @@ type LoginResponse = {
     accessToken: string;
 };
 
+// Получает выход из текущей сессии, без аргументов.
+// (!) Передаёт refresh cookie существующему endpoint и ограничивает время ожидания.
+// Завершает Promise после удаления сессии; ошибку оставляет для повторной попытки в меню.
+export const logoutRequest = async (): Promise<void> =>
+    runRequestAttempt(async (signal) => {
+        const response = await fetch(`${API_URL}/auth/logout`, {
+            method: "POST",
+            credentials: "include", // отправляем refreshToken cookie, чтобы сервер удалил сессию
+            signal,
+        });
+        if (!response.ok) throw await createApiRequestError(response, "Failed to log out. Please try again.");
+    });
+
 //
 export const loginRequest = async (identifier: string, password: string) => {
     const response = await fetch(`${API_URL}/auth/login`, {

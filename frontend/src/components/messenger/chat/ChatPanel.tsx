@@ -12,6 +12,7 @@ import { MessageDeleteDialog } from "./MessageDeleteDialog";
 import { useChatComposer } from "./useChatComposer";
 
 type ChatPanelProps = {
+    isActive: boolean;
     conversation: Conversation | null;
     messages: ClientMessage[];
     hasOlderMessages: boolean;
@@ -52,11 +53,13 @@ type ChatPanelProps = {
 // Получает выбранный диалог, историю и обработчики из MessengerPage.
 // Соединяет header, историю, composer и подтверждение удаления; состояние ввода хранит в одном хуке.
 // Возвращает текущий экран чата или empty state, сохраняя порядок обработки Escape.
-// Смена activeSection не меняет данные чата: пропускаем повторный рендер всей истории.
+// Данные выбранного чата сохраняются при смене раздела; isActive управляет фокусом composer.
 export const ChatPanel = memo(function ChatPanel(props: ChatPanelProps) {
     const { conversation } = props;
     const conversationUser = conversation?.user;
     const composer = useChatComposer({
+        conversationId: conversation?.id ?? null,
+        isActive: props.isActive,
         messagesLoading: props.messagesLoading,
         messagesError: props.messagesError,
         onSendMessage: props.onSendMessage,
@@ -148,6 +151,7 @@ export const ChatPanel = memo(function ChatPanel(props: ChatPanelProps) {
                 onOpenProfile={props.onOpenProfile}
             />
             <ChatMessageHistory
+                onFocusComposer={composer.focusInput}
                 conversation={conversation}
                 messages={props.messages}
                 hasOlderMessages={props.hasOlderMessages}

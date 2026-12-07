@@ -12,11 +12,14 @@ import { getInitials } from "../../../lib/get-initials";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "../../ui/dialog";
 import { ProfileFriendshipButton } from "./ProfileFriendshipButton";
 import { OwnProfileEditor } from "./OwnProfileEditor";
+import { ProfileSettingsMenu } from "./ProfileSettingsMenu";
 import type { ProfileEditing } from "../../../features/users/useUpdateProfile";
+import { focusChatComposerInput } from "../chat/useChatComposerFocus";
 
 type UserProfileDialogProps = {
     user: UserProfilePreview | null;
     isOpen: boolean;
+    shouldRestoreChatFocus: boolean;
     isOwnProfile: boolean;
     isConversationOpen: boolean;
     friendship: ProfileFriendship;
@@ -34,6 +37,7 @@ type UserProfileDialogProps = {
 export const UserProfileDialog = ({
     user,
     isOpen,
+    shouldRestoreChatFocus,
     isOwnProfile,
     isConversationOpen,
     friendship,
@@ -120,6 +124,10 @@ export const UserProfileDialog = ({
                 }}
                 onCloseAutoFocus={(event) => {
                     event.preventDefault();
+                    // Ждём закрытия Radix Dialog: до этого его focus trap не выпускает фокус в чат.
+                    if (shouldRestoreChatFocus && focusChatComposerInput(document.querySelector<HTMLInputElement>(
+                        '.flux-panel-view-chat[data-active="true"] .flux-composer-input',
+                    ))) return;
                     if (conversationOpenedRef.current) return;
                     // После Accept/Decline/Cancel исходная карточка исчезает — фокусируем заголовок списка.
                     const target = returnFocusRef.current?.isConnected
@@ -209,13 +217,16 @@ export const UserProfileDialog = ({
                             {isOwnProfile && isEditing ? (
                                 <OwnProfileEditor user={user} editing={editing} onFinish={() => { setIsEditing(false); titleRef.current?.focus(); }} />
                             ) : isOwnProfile ? (
-                                <button
-                                    type="button"
-                                    onClick={() => { editing.clearError(); setIsEditing(true); }}
-                                    className="flux-friend-request-action min-h-11 w-full"
-                                >
-                                    <Pencil size={16} aria-hidden="true" /> Edit profile
-                                </button>
+                                <div className="grid grid-cols-2 gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => { editing.clearError(); setIsEditing(true); }}
+                                        className="flux-friend-request-action min-h-11 min-w-0 w-full"
+                                    >
+                                        <Pencil size={16} aria-hidden="true" /> Edit profile
+                                    </button>
+                                    <ProfileSettingsMenu />
+                                </div>
                             ) : (
                                 <div className="space-y-2">
                                     <div className="flex gap-2">

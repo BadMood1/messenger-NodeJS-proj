@@ -1,11 +1,25 @@
 // Компоненты shadcn/ui (Radix), адаптированные к поверхностям FLUX.
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import type { ComponentProps } from "react";
+import { Check } from "lucide-react";
 
 import { cn } from "../../lib/utils";
 
 export const DropdownMenu = DropdownMenuPrimitive.Root;
 export const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
+export const DropdownMenuRadioGroup = DropdownMenuPrimitive.RadioGroup;
+
+// Получает выбранность и содержимое варианта общего dropdown.
+// Применяет оформление меню FLUX и показывает галочку активного варианта.
+// Возвращает доступный radio-пункт с навигацией Radix с клавиатуры.
+export const DropdownMenuRadioItem = ({ className, children, ...props }: ComponentProps<typeof DropdownMenuPrimitive.RadioItem>) => (
+    <DropdownMenuPrimitive.RadioItem
+        className={cn("flex cursor-pointer select-none items-center gap-2 rounded-lg px-2.5 py-2 text-sm outline-none transition-colors focus:bg-blue-50 data-disabled:pointer-events-none data-disabled:opacity-50 dark:focus:bg-white/7 [&_svg]:size-4 [&_svg]:shrink-0", className)}
+        {...props}>
+        {children}
+        <DropdownMenuPrimitive.ItemIndicator className="ml-auto"><Check aria-hidden="true" /></DropdownMenuPrimitive.ItemIndicator>
+    </DropdownMenuPrimitive.RadioItem>
+);
 
 export const DropdownMenuContent = ({
     className,

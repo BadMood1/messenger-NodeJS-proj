@@ -8,6 +8,7 @@ import { FriendsPanel } from "../components/messenger/friends/FriendsPanel";
 import { UserProfileDialog } from "../components/messenger/profile/UserProfileDialog";
 import { useAuth } from "../features/auth/useAuth";
 import { useConversations } from "../features/conversations/useConversations";
+import { useConversationSelection } from "../features/conversations/useConversationSelection";
 import type { Conversation } from "../features/conversations/conversations.types";
 import { useConversationRead } from "../features/conversations/useConversationRead";
 import { useFriendshipLists } from "../features/friends/useFriendshipLists";
@@ -33,7 +34,6 @@ export const MessengerPage = () => {
         updateUser,
         refreshUser,
     } = useAuth();
-    const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
     const [activeSection, setActiveSection] = useState<MessengerSection>("chats");
     // "данные показываем
     const [selectedProfile, setSelectedProfile] = useState<UserProfilePreview | null>(null);
@@ -83,6 +83,11 @@ export const MessengerPage = () => {
     } = useConversations({
         enabled: isAuthenticated,
         authenticatedRequest,
+    });
+    const { selectedConversationId, selectConversation: setSelectedConversationId } = useConversationSelection({
+        userId: user?.id ?? null,
+        conversations: loadedConversations,
+        isListReady: isAuthenticated && !loading && !error,
     });
     // ------- ИСТОРИЯ ОТКРЫТОГО ЧАТА -------
     // Данные сообщений из хука
@@ -295,7 +300,7 @@ export const MessengerPage = () => {
     // Получает Back или Escape в открытом разделе Chats.
     // Сбрасывает выбранный id; message hook сам очищает историю.
     // Сохраняет ссылку обработчика между рендерами для memo(ChatPanel).
-    const closeConversation = useCallback(() => setSelectedConversationId(null), []);
+    const closeConversation = useCallback(() => setSelectedConversationId(null), [setSelectedConversationId]);
 
     // Получает готовый DIRECT после выбора карточки или Message в профиле.
     // Добавляет его в sidebar, выбирает id и возвращает раздел Chats.
@@ -408,6 +413,7 @@ export const MessengerPage = () => {
                         >
                             <ChatPanel
                                 key={selectedConversation?.id ?? "no-conversation"}
+                                isActive={activeSection === "chats"}
                                 conversation={selectedConversation}
                                 messages={messages}
                                 hasOlderMessages={hasOlderMessages}
@@ -468,6 +474,7 @@ export const MessengerPage = () => {
                     key={selectedProfile?.id}
                     user={profileUser}
                     isOpen={isProfileOpen}
+                    shouldRestoreChatFocus={activeSection === "chats" && Boolean(selectedConversation)}
                     isOwnProfile={selectedProfile?.id === user?.id}
                     isConversationOpen={
                         activeSection === "chats" && selectedConversation?.user?.id === selectedProfile?.id

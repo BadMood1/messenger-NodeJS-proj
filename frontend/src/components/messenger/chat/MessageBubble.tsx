@@ -41,6 +41,7 @@ export const MessageBubble = ({
     onRetry,
 }: MessageBubbleProps) => {
     const actionSelectedRef = useRef<(() => void) | null>(null);
+    const isEdited = !message.localStatus && Date.parse(message.updatedAt) > Date.parse(message.createdAt);
 
     return (
         <ContextMenu>
@@ -52,6 +53,7 @@ export const MessageBubble = ({
                     tabIndex={0}
                     aria-label="Message actions"
                     data-message-id={message.id}
+                    data-edited={isEdited}
                     className={`flux-message-placeholder focus-visible:outline-2 focus-visible:outline-blue-400 dark:focus-visible:outline-cyan-400 ${
                         isOwnMessage
                             ? "flux-message-placeholder-outgoing ml-auto"
@@ -71,6 +73,11 @@ export const MessageBubble = ({
                     <span className="flux-message-text">{message.content}</span>
                     <span className="flux-message-meta-spacer" aria-hidden="true" />
                     <span className="flux-message-meta" data-read-target-message-id={message.localStatus ? undefined : message.id}>
+                        {isEdited && (
+                            <span role="img" aria-label="Edited" title="Edited">
+                                <Pencil size={12} aria-hidden="true" />
+                            </span>
+                        )}
                         <time>{formatMessageTime(message.createdAt)}</time>
                         {isOwnMessage &&
                             (message.localStatus ? (

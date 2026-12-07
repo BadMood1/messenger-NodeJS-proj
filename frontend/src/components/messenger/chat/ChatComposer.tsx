@@ -126,6 +126,10 @@ export const ChatComposer = ({
                     className="flux-composer-send cursor-pointer"
                     aria-label={editingMessage ? "Save message" : "Send message"}
                     disabled={isSubmitting || messagesLoading || Boolean(messagesError) || !content.trim()}
+                    onPointerDown={(event) => {
+                        // Нажатие Send не уводит фокус с input и не закрывает мобильную клавиатуру.
+                        if (event.button === 0 && document.activeElement === composerInputRef.current) event.preventDefault();
+                    }}
                 >
                     {editingMessage ? (
                         <Check size={18} strokeWidth={2} aria-hidden="true" />

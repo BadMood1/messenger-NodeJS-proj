@@ -24,7 +24,7 @@ type UseUserSearchOptions = {
     authenticatedRequest: AuthenticatedRequest;
 };
 
-// Получает введённый username, признак открытого окна и защищённый request.
+// Получает введённое имя или username, признак открытого окна и защищённый request.
 // Ждёт паузу во вводе, загружает пользователей и отменяет поиск при смене запроса/закрытии.
 // Возвращает результаты текущего запроса, состояния загрузки и ручной Retry.
 export const useUserSearch = ({ query, isEnabled, authenticatedRequest }: UseUserSearchOptions) => {
@@ -104,11 +104,11 @@ export const useUserSearch = ({ query, isEnabled, authenticatedRequest }: UseUse
     }, [normalizedSearchQuery, isSearchQueryLongEnough, isEnabled, authenticatedRequest, retryVersion, profiles]);
 
     // ------- РЕЗУЛЬТАТЫ ТЕКУЩЕГО ВВОДА -------
-    // Если username изменился, скрываем предыдущие результаты сразу, до выполнения нового effect.
+    // Если поисковый текст изменился, скрываем предыдущие результаты сразу, до выполнения нового effect.
     const currentSearchState = searchState?.searchQuery === normalizedSearchQuery ? searchState : null;
 
     // Получает нажатие Retry после окончательной ошибки поиска.
-    // Очищает прежний результат и запускает новую ограниченную серию для текущего username.
+    // Очищает прежний результат и запускает новую ограниченную серию для текущего запроса.
     // Переводит UI в загрузку; сам GET выполняет effect выше.
     const retryUserSearch = () => {
         setSearchState(null);

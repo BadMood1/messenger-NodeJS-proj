@@ -202,7 +202,7 @@ const FriendSearchResults = ({
 };
 
 // Получает обработчики перехода в Incoming, добавления исходящей заявки и сверки списков.
-// Открывает поиск по username и связывает готовые хуки поиска и отправки заявки.
+// Открывает поиск по имени или username и связывает готовые хуки поиска и отправки заявки.
 // Возвращает кнопку и модалку; успешный POST обновляет статус пользователя и список Outgoing.
 export const AddFriendDialog = ({
     onShowIncomingRequests,
@@ -288,7 +288,7 @@ export const AddFriendDialog = ({
                         </DialogClose>
                     </div>
                     <DialogDescription className="sr-only sm:not-sr-only">
-                        Find someone by their username.
+                        Find someone by their name or username.
                     </DialogDescription>
                     <div className="flux-conversation-search mt-2.5 sm:mt-4">
                         <Search size={17} strokeWidth={1.8} aria-hidden="true" />
@@ -298,8 +298,8 @@ export const AddFriendDialog = ({
                             className="text-base sm:text-sm"
                             value={searchQuery}
                             onChange={(event) => setSearchQuery(event.target.value)}
-                            placeholder="Search by username…"
-                            aria-label="Search users by username"
+                            placeholder="Search by name or username…"
+                            aria-label="Search users by name or username"
                         />
                         <button
                             type="button"

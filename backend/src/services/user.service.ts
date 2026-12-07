@@ -31,6 +31,9 @@ export const updateOwnProfile = async (userId: string, data: UpdateProfileInput)
     return user;
 };
 
+// Получает поисковый текст и id текущего пользователя.
+// Ищет по имени или username без учёта регистра, исключая текущий аккаунт.
+// Возвращает до 20 публичных профилей со статусом дружбы.
 export const searchUsers = async (query: string, currentUserId: string) => {
     const users = await prisma.user.findMany({
         where: {
@@ -38,10 +41,11 @@ export const searchUsers = async (query: string, currentUserId: string) => {
                 not: currentUserId,
             },
 
-            username: {
-                contains: query,
-                mode: "insensitive",
-            },
+            // Пробелы внутри запроса сохраняем: «alice 3» должно находить имя «Alice 3».
+            OR: [
+                { username: { contains: query, mode: "insensitive" } },
+                { name: { contains: query, mode: "insensitive" } },
+            ],
         },
 
         select: {

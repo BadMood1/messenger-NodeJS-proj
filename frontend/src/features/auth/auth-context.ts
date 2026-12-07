@@ -9,6 +9,8 @@ export type AuthContextValue = {
     accessToken: string | null;
     loading: boolean;
     login: (identifier: string, password: string) => Promise<void>;
+    logout: () => Promise<void>;
+    isLoggingOut: boolean;
     authenticatedRequest: AuthenticatedRequest;
     getAccessToken: () => string | null;
     resolveAccessTokenAfter401: (rejectedToken: string) => Promise<string | null>;

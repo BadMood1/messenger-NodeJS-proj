@@ -3,7 +3,8 @@ import { useRef, useState, type PointerEvent } from "react";
 
 import type { ProfileFriendship } from "../../../features/friends/useProfileFriendship";
 import type { UserProfilePreview } from "../../../features/users/users.types";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../../ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from "../../ui/dropdown-menu";
+import { ProfileMenuTrigger } from "./ProfileMenuTrigger";
 import { FriendRemoveDialog } from "../friends/FriendRemoveDialog";
 import { FriendshipActionItems } from "../friends/FriendshipActionItems";
 
@@ -69,17 +70,10 @@ export const ProfileFriendshipButton = ({ user, friendship, disabled, onRemoveFr
             ) : (
                 // Новая заявка или смена статуса закрывает старое меню.
                 <DropdownMenu key={`${status}:${friendship.requestId ?? ""}`} modal={false}>
-                    <DropdownMenuTrigger asChild>
-                        <button ref={buttonRef} type="button" disabled={disabled} aria-busy={friendship.isPending}
-                            onPointerDown={rememberMenuPosition}
-                            onKeyDown={() => setMenuAlignOffset(null)}
-                            className="group w-full rounded-xl scale-100! focus-visible:outline-2 focus-visible:outline-blue-400 dark:focus-visible:outline-cyan-400">
-                            {/* Кнопка остаётся неподвижной опорой меню; на touch сжимается только её видимая часть. */}
-                            <span className="flux-friend-request-action min-h-11 w-full transition-[scale,background-color,color] duration-120 group-disabled:opacity-50 motion-safe:[@media(pointer:coarse)]:group-data-[pressed=true]:scale-97 motion-reduce:transition-none">
-                                {content}<ChevronDown size={14} aria-hidden="true" />
-                            </span>
-                        </button>
-                    </DropdownMenuTrigger>
+                    <ProfileMenuTrigger ref={buttonRef} disabled={disabled} aria-busy={friendship.isPending}
+                        onPointerDown={rememberMenuPosition} onKeyDown={() => setMenuAlignOffset(null)}>
+                        {content}<ChevronDown size={14} aria-hidden="true" />
+                    </ProfileMenuTrigger>
                     <DropdownMenuContent align={menuAlignOffset === null ? "center" : "start"} alignOffset={menuAlignOffset ?? 0} collisionPadding={8}
                         className="flux-popover-motion data-[state=closed]:animate-none" onCloseAutoFocus={finishMenuAction}>
                         <FriendshipActionItems
