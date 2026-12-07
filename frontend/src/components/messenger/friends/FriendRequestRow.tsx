@@ -1,7 +1,9 @@
 import { Check, LoaderCircle, UserRound, X } from "lucide-react";
+import { useRef } from "react";
 
-import type { FriendRequest, FriendRequestAction } from "../../../features/friends/friends.types";
-import { getInitials } from "../../../lib/get-initials";
+import type { Friend, FriendRequest, FriendRequestAction } from "../../../features/friends/friends.types";
+import { FriendUserDetails } from "./FriendUserDetails";
+import { FriendshipActionItems } from "./FriendshipActionItems";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "../../ui/context-menu";
 
 type FriendRequestRowProps = {
@@ -13,6 +15,9 @@ type FriendRequestRowProps = {
     isMenuOpen: boolean;
     onMenuOpenChange: (requestId: string, isOpen: boolean) => void;
     onRequestAction: (request: FriendRequest, action: FriendRequestAction) => Promise<void>;
+    onOpenProfile: (user: Friend) => void;
+    onOpenConversation: (userId: string) => Promise<void>;
+    isOpeningConversation: boolean;
 };
 
 const requestDateFormatter = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" });
@@ -29,8 +34,25 @@ export const FriendRequestRow = ({
     isMenuOpen,
     onMenuOpenChange,
     onRequestAction,
+    onOpenProfile,
+    onOpenConversation,
+    isOpeningConversation,
 }: FriendRequestRowProps) => {
     const { id, createdAt, user } = request;
+    const rowRef = useRef<HTMLLIElement>(null);
+    const shouldOpenProfileRef = useRef(false);
+
+    // Получает завершение закрытия контекстного меню от Radix.
+    // После выбора профиля фокусирует карточку и открывает общую модалку пользователя.
+    // Передаёт модалке фокус без конкуренции с меню и сохраняет точку возврата к карточке.
+    const finishMenuAction = (event: Event) => {
+        if (isMenuOpen) event.preventDefault();
+        if (!shouldOpenProfileRef.current) return;
+        event.preventDefault();
+        shouldOpenProfileRef.current = false;
+        rowRef.current?.focus();
+        onOpenProfile(user);
+    };
 
     // Получает действие с видимой кнопки карточки.
     // Игнорирует клик при открытом меню, в том числе при отпускании после удержания.
@@ -43,41 +65,37 @@ export const FriendRequestRow = ({
         <ContextMenu modal={false} open={isMenuOpen} onOpenChange={(isOpen) => onMenuOpenChange(id, isOpen)}>
             <ContextMenuTrigger asChild disabled={actionsDisabled}>
                 <li
-                    className="flux-friend-row flex-wrap gap-3 px-3 py-3.5"
-                    aria-busy={pendingAction !== null}
+                    ref={rowRef}
+                    tabIndex={-1}
+                    className="flux-friend-row relative flex-wrap gap-3 px-3 py-3.5"
+                    aria-busy={pendingAction !== null || isOpeningConversation}
                 >
-                    <span className="flux-conversation-avatar shrink-0 overflow-hidden" aria-hidden="true">
-                        {user.image ? (
-                            <img src={user.image} alt="" className="size-full object-cover" />
-                        ) : (
-                            getInitials(user.name || user.username)
-                        )}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
-                            {user.name || user.username}
-                        </p>
-                        <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
-                            @{user.username}
-                        </p>
-                    </div>
+                    <button
+                        type="button"
+                        className="flux-friend-open"
+                        disabled={actionsDisabled}
+                        aria-label={`Open chat with @${user.username}`}
+                        onClick={() => { if (!isMenuOpen) void onOpenConversation(user.id); }}
+                    />
+                    <FriendUserDetails user={user} disabled={actionsDisabled} isMenuOpen={isMenuOpen} onOpenProfile={onOpenProfile} />
+                    {isOpeningConversation && <LoaderCircle size={16} className="pointer-events-none relative shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
                     <time
                         dateTime={createdAt}
-                        className="shrink-0 whitespace-nowrap text-[11px] text-slate-400 dark:text-slate-500"
+                        className="pointer-events-none relative shrink-0 whitespace-nowrap text-[11px] text-slate-400 dark:text-slate-500"
                     >
                         {requestDateFormatter.format(new Date(createdAt))}
                     </time>
                     <div
                         className={
                             isIncoming
-                                ? "grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:justify-end"
-                                : "shrink-0"
+                                ? "pointer-events-none relative grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:justify-end"
+                                : "pointer-events-none relative shrink-0"
                         }
                     >
                         {isIncoming && (
                             <button
                                 type="button"
-                                className="flux-friend-request-action flux-friend-request-accept"
+                                className="flux-friend-request-action flux-friend-request-accept pointer-events-auto"
                                 disabled={actionsDisabled}
                                 aria-label={`Accept request from @${user.username}`}
                                 onClick={() => runCardAction("accept")}
@@ -98,8 +116,8 @@ export const FriendRequestRow = ({
                             type="button"
                             className={
                                 isIncoming
-                                    ? "flux-friend-request-action"
-                                    : "flux-icon-button max-sm:size-11 enabled:cursor-pointer disabled:opacity-50 motion-reduce:transition-none"
+                                    ? "flux-friend-request-action pointer-events-auto"
+                                    : "flux-icon-button pointer-events-auto max-sm:size-11 enabled:cursor-pointer disabled:opacity-50 motion-reduce:transition-none"
                             }
                             disabled={actionsDisabled}
                             aria-label={`${isIncoming ? "Decline request from" : "Cancel request to"} @${user.username}`}
@@ -118,37 +136,24 @@ export const FriendRequestRow = ({
                         </button>
                     </div>
                     {actionError !== null && (
-                        <p role="alert" className="w-full text-xs text-rose-600 dark:text-rose-300">
+                        <p role="alert" className="pointer-events-none relative w-full text-xs text-rose-600 dark:text-rose-300">
                             {actionError}
                         </p>
                     )}
                 </li>
             </ContextMenuTrigger>
-            <ContextMenuContent className="data-[state=closed]:animate-none">
-                <ContextMenuItem disabled>
+            <ContextMenuContent className="data-[state=closed]:animate-none" onCloseAutoFocus={finishMenuAction}>
+                <ContextMenuItem disabled={actionsDisabled} onSelect={() => { shouldOpenProfileRef.current = true; }}>
                     <UserRound aria-hidden="true" /> Go to Profile
                 </ContextMenuItem>
                 <div role="separator" className="my-1 h-px bg-blue-100/80 dark:bg-white/8" />
-                {isIncoming && (
-                    <ContextMenuItem
-                        disabled={actionsDisabled}
-                        className="text-blue-600 focus:bg-blue-50 dark:text-cyan-300 dark:focus:bg-blue-400/12"
-                        onSelect={() => void onRequestAction(request, "accept")}
-                    >
-                        <Check aria-hidden="true" /> Accept
-                    </ContextMenuItem>
-                )}
-                <ContextMenuItem
+                <FriendshipActionItems
+                    Item={ContextMenuItem}
+                    status={isIncoming ? "PENDING_RECEIVED" : "PENDING_SENT"}
                     disabled={actionsDisabled}
-                    className={
-                        isIncoming
-                            ? "text-rose-600 focus:bg-rose-50 dark:text-rose-300 dark:focus:bg-rose-400/10"
-                            : "text-slate-600 dark:text-slate-300"
-                    }
-                    onSelect={() => void onRequestAction(request, "delete")}
-                >
-                    <X aria-hidden="true" /> {isIncoming ? "Decline" : "Cancel request"}
-                </ContextMenuItem>
+                    onAccept={() => void onRequestAction(request, "accept")}
+                    onRemove={() => void onRequestAction(request, "delete")}
+                />
             </ContextMenuContent>
         </ContextMenu>
     );

@@ -4,6 +4,7 @@ import { memo, useRef, useState, type RefObject } from "react";
 import type { Conversation } from "../../../features/conversations/conversations.types";
 import type { Message, ClientMessage } from "../../../features/messages/messages.types";
 import type { RequestRetryState } from "../../../lib/request-retry";
+import type { UserProfilePreview } from "../../../features/users/users.types";
 import { ChatHeader } from "./ChatHeader";
 import { ChatMessageHistory } from "./ChatMessageHistory";
 import { ChatComposer } from "./ChatComposer";
@@ -11,6 +12,7 @@ import { MessageDeleteDialog } from "./MessageDeleteDialog";
 import { useChatComposer } from "./useChatComposer";
 
 type ChatPanelProps = {
+    isActive: boolean;
     conversation: Conversation | null;
     messages: ClientMessage[];
     hasOlderMessages: boolean;
@@ -40,6 +42,7 @@ type ChatPanelProps = {
     firstUnreadMessageId: string | null;
     onRetryHistoryPage: () => void;
     onBack: () => void;
+    onOpenProfile: (user: UserProfilePreview) => void;
     isPeerTyping: boolean;
     isPeerOnline: boolean | null;
     peerLastSeenAt: string | null;
@@ -50,11 +53,13 @@ type ChatPanelProps = {
 // Получает выбранный диалог, историю и обработчики из MessengerPage.
 // Соединяет header, историю, composer и подтверждение удаления; состояние ввода хранит в одном хуке.
 // Возвращает текущий экран чата или empty state, сохраняя порядок обработки Escape.
-// Смена activeSection не меняет данные чата: пропускаем повторный рендер всей истории.
+// Данные выбранного чата сохраняются при смене раздела; isActive управляет фокусом composer.
 export const ChatPanel = memo(function ChatPanel(props: ChatPanelProps) {
     const { conversation } = props;
     const conversationUser = conversation?.user;
     const composer = useChatComposer({
+        conversationId: conversation?.id ?? null,
+        isActive: props.isActive,
         messagesLoading: props.messagesLoading,
         messagesError: props.messagesError,
         onSendMessage: props.onSendMessage,
@@ -143,8 +148,10 @@ export const ChatPanel = memo(function ChatPanel(props: ChatPanelProps) {
                 isPeerOnline={props.isPeerOnline}
                 peerLastSeenAt={props.peerLastSeenAt}
                 onBack={props.onBack}
+                onOpenProfile={props.onOpenProfile}
             />
             <ChatMessageHistory
+                onFocusComposer={composer.focusInput}
                 conversation={conversation}
                 messages={props.messages}
                 hasOlderMessages={props.hasOlderMessages}

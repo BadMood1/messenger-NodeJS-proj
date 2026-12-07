@@ -1,5 +1,5 @@
 import { ArrowDown, LoaderCircle } from "lucide-react";
-import { Fragment, type RefObject } from "react";
+import { Fragment, type MouseEvent, type RefObject } from "react";
 
 import type { RequestRetryState } from "../../../lib/request-retry";
 import type { Conversation } from "../../../features/conversations/conversations.types";
@@ -37,6 +37,7 @@ type ChatMessageHistoryProps = {
     onEdit: (message: Message) => void;
     onDelete: (message: Message) => void;
     onReply: (message: Message) => void;
+    onFocusComposer: () => void;
 };
 
 // Получает сообщения, состояния загрузки, scroll-ref и обработчики действий.
@@ -69,12 +70,26 @@ export const ChatMessageHistory = ({
     onEdit,
     onDelete,
     onReply,
+    onFocusComposer,
 }: ChatMessageHistoryProps) => {
     const currentDate = new Date();
 
+    // Получает клик по области истории сообщений.
+    // На пустом фоне или сообщении вызывает фокус composer, сохраняя выделение текста.
+    // Правый клик, разделители и кнопки продолжают обрабатывать свои нажатия.
+    const focusComposerFromHistory = (event: MouseEvent<HTMLDivElement>) => {
+        if (event.defaultPrevented || event.button !== 0 || !window.getSelection()?.isCollapsed) return;
+        if (event.target === event.currentTarget ||
+            (event.target instanceof Element && (
+                event.target.classList.contains("flux-message-stack") || event.target.closest("[data-message-id]")
+            ))) {
+            onFocusComposer();
+        }
+    };
+
     return (
         <div className="flux-chat-history">
-            <div ref={messagesContainerRef} className="flux-chat-messages" onScroll={onMessagesScroll}>
+            <div ref={messagesContainerRef} className="flux-chat-messages" onScroll={onMessagesScroll} onClick={focusComposerFromHistory}>
                 {messagesLoading ? (
                     <div className="flux-chat-content-state" role={initialRetry ? undefined : "status"}>
                         {initialRetry ? (

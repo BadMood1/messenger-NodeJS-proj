@@ -1,5 +1,39 @@
+import { publicUserProfileSelect } from "./user-profile-select.js";
 import { prisma } from "../lib/prisma.js";
+import { Prisma } from "../generated/prisma/client.js";
+import { AppError } from "../errors/app-error.js";
+import { publishUserUpdated } from "../realtime/socket-users.js";
+import type { UpdateProfileInput } from "../validators/user.schema.js";
 
+// Получает id из авторизации и проверенные имя и username.
+// Проверяет занятость username у других пользователей, сохраняет профиль и публикует изменение.
+// Возвращает своего пользователя без passwordHash; конфликт уникальности превращает в 409.
+export const updateOwnProfile = async (userId: string, data: UpdateProfileInput) => {
+    const currentUser = await prisma.user.findUnique({ where: { id: userId }, omit: { passwordHash: true } });
+    if (!currentUser) throw new AppError(401, "Unauthorized");
+    if (currentUser.name === data.name && currentUser.username === data.username) return currentUser;
+    if (currentUser.username !== data.username) {
+        const otherUser = await prisma.user.findFirst({
+            where: { username: data.username, id: { not: userId } }, select: { id: true },
+        });
+        if (otherUser) throw new AppError(409, "Username is already taken");
+    }
+    let user;
+    try {
+        user = await prisma.user.update({ where: { id: userId }, data, omit: { passwordHash: true } });
+    } catch (error) {
+        // UNIQUE в БД защищает и от двух одновременных попыток занять один username.
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")
+            throw new AppError(409, "Username is already taken");
+        throw error;
+    }
+    await publishUserUpdated({ id: user.id, name: user.name, username: user.username, image: user.image, updatedAt: user.updatedAt });
+    return user;
+};
+
+// Получает поисковый текст и id текущего пользователя.
+// Ищет по имени или username без учёта регистра, исключая текущий аккаунт.
+// Возвращает до 20 публичных профилей со статусом дружбы.
 export const searchUsers = async (query: string, currentUserId: string) => {
     const users = await prisma.user.findMany({
         where: {
@@ -7,17 +41,15 @@ export const searchUsers = async (query: string, currentUserId: string) => {
                 not: currentUserId,
             },
 
-            username: {
-                contains: query,
-                mode: "insensitive",
-            },
+            // Пробелы внутри запроса сохраняем: «alice 3» должно находить имя «Alice 3».
+            OR: [
+                { username: { contains: query, mode: "insensitive" } },
+                { name: { contains: query, mode: "insensitive" } },
+            ],
         },
 
         select: {
-            id: true,
-            name: true,
-            username: true,
-            image: true,
+            ...publicUserProfileSelect,
 
             // Этот пользователь отправлял заявку мне ?
             sentFriendships: {

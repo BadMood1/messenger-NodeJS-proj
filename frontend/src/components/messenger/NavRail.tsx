@@ -1,4 +1,4 @@
-import { MessageCircleMore, Settings, UsersRound } from "lucide-react";
+import { MessageCircleMore, UsersRound } from "lucide-react";
 
 export type MessengerSection = "chats" | "friends";
 
@@ -6,9 +6,10 @@ type NavRailProps = {
     username?: string;
     activeSection: MessengerSection;
     onSelectSection: (section: MessengerSection) => void;
+    onOpenProfile: () => void;
 };
 
-export const NavRail = ({ username = "bmoood", activeSection, onSelectSection }: NavRailProps) => {
+export const NavRail = ({ username = "bmoood", activeSection, onSelectSection, onOpenProfile }: NavRailProps) => {
     const avatarLetter = username.charAt(0).toUpperCase();
 
     return (
@@ -50,18 +51,9 @@ export const NavRail = ({ username = "bmoood", activeSection, onSelectSection }:
                 </div>
             </div>
 
-            <div className="flex flex-col items-center gap-4">
-                <div className="flex flex-col items-center gap-1.5">
-                    <div className="flux-nav-avatar">
-                        {avatarLetter}
-                        <span aria-hidden="true" />
-                    </div>
-                </div>
-
-                <button type="button" className="flux-icon-button" aria-label="Settings">
-                    <Settings size={19} strokeWidth={1.8} aria-hidden="true" />
-                </button>
-            </div>
+            <button type="button" className="flux-nav-avatar self-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400" aria-label="Open your profile" onClick={onOpenProfile}>
+                {avatarLetter}
+            </button>
         </nav>
     );
 };

@@ -15,8 +15,7 @@
             padding-inline: 0.75rem;
         }
 
-        .flux-chat-header .flux-icon-button,
-        .flux-chat-header .flux-chat-avatar {
+        .flux-chat-header .flux-icon-button {
             width: 2rem;
             height: 2rem;
             flex-shrink: 0;

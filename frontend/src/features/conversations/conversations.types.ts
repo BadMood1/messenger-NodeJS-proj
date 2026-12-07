@@ -1,9 +1,6 @@
-export type ConversationUser = {
-    id: string;
-    name: string;
-    username: string;
-    image: string | null;
-};
+import type { UserProfilePreview } from "../users/users.types";
+
+export type ConversationUser = UserProfilePreview;
 
 export type ConversationLastMessage = {
     id: string;

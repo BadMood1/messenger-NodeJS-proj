@@ -7,6 +7,7 @@ import type { AuthContextValue } from "../auth/auth-context";
 import type { Conversation, ConversationReadResult, ConversationReadState } from "../conversations/conversations.types";
 import type { Message, MessageDeletedEvent } from "../messages/messages.types";
 import type { FriendRequestCreatedEvent, FriendshipChangedEvent } from "../friends/friends.types";
+import type { UserProfileUpdate } from "../users/users.types";
 import { useConversationTyping } from "./useConversationTyping";
 import { useConversationPresence } from "./useConversationPresence";
 
@@ -26,6 +27,7 @@ type RealtimeOptions = Pick<AuthContextValue, "getAccessToken" | "resolveAccessT
     onFriendRequestCreated: (event: FriendRequestCreatedEvent) => void;
     onFriendshipChanged: (event: FriendshipChangedEvent) => void;
     onConnected: () => void;
+    onUserUpdated: (user: UserProfileUpdate) => void;
 };
 
 export const useRealtimeConnection = ({
@@ -43,6 +45,7 @@ export const useRealtimeConnection = ({
     onFriendRequestCreated,
     onFriendshipChanged,
     onConnected,
+    onUserUpdated,
 }: RealtimeOptions) => {
     // Один socket для сообщений, typing, presence и заявок в друзья.
     const socketRef = useRef<Socket | null>(null);
@@ -173,6 +176,7 @@ export const useRealtimeConnection = ({
         socket.on("conversation:read-receipt", onConversationReadReceipt); // подтверждение собеседника для галочек
         socket.on("friend-request:created", onFriendRequestCreated); // входящая/исходящая заявка уже в формате UI
         socket.on("friendship:changed", onFriendshipChanged); // принятие, отклонение/отмена и удаление дружбы
+        socket.on("user:updated", onUserUpdated); // актуальные публичные поля профиля для всех представлений
         socket.on("conversation:typing", handleTyping); // backend добавил userId, typing hook проверит выбранный чат
         socket.on("presence:updated", handlePresenceUpdated); // общая Map обновит и sidebar, и header
 
@@ -203,6 +207,7 @@ export const useRealtimeConnection = ({
             socket.off("conversation:read-receipt", onConversationReadReceipt);
             socket.off("friend-request:created", onFriendRequestCreated);
             socket.off("friendship:changed", onFriendshipChanged);
+            socket.off("user:updated", onUserUpdated);
             socket.off("conversation:typing", handleTyping);
             socket.off("presence:updated", handlePresenceUpdated);
             socket.disconnect(); // закрываем соединение и прекращаем попытки reconnect
@@ -220,6 +225,7 @@ export const useRealtimeConnection = ({
         onFriendRequestCreated,
         onFriendshipChanged,
         onConnected,
+        onUserUpdated,
         handleTyping,
         resetTyping,
         stopTyping,

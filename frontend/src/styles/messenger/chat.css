@@ -166,6 +166,11 @@
         height: 0;
     }
 
+    .flux-message-placeholder[data-edited="true"] .flux-message-meta-spacer {
+        /* Карандаш и gap занимают дополнительное место в последней строке сообщения. */
+        width: calc(var(--flux-message-meta-space) + 1rem);
+    }
+
     .flux-message-meta {
         @apply absolute bottom-2.5 right-4 flex items-center gap-1 whitespace-nowrap text-xs font-medium leading-none text-slate-400 dark:text-slate-400;
     }

@@ -25,6 +25,8 @@ type FriendsPanelProps = {
     conversations: Conversation[];
     onSelectSection: (section: MessengerSection) => void;
     onConversationReady: (conversation: Conversation) => void;
+    onOpenOwnProfile: () => void;
+    onOpenProfile: (user: Friend) => void;
 };
 
 const friendLists = [
@@ -42,6 +44,8 @@ export const FriendsPanel = ({
     conversations,
     onSelectSection,
     onConversationReady,
+    onOpenProfile,
+    onOpenOwnProfile,
 }: FriendsPanelProps) => {
     const { authenticatedRequest } = useAuth();
     const { friendsState, incomingRequests, outgoingRequests } = friendshipLists;
@@ -169,18 +173,18 @@ export const FriendsPanel = ({
                 className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 lg:p-8"
                 aria-busy={activeRequests?.isLoading ?? isLoading}
             >
+                {openingError && (
+                    <RequestRetryStatus
+                        retry={null}
+                        error={openingError.message}
+                        onRetry={() => void openConversationForUser(openingError.userId)}
+                    />
+                )}
                 <div className="flux-friends-list-view" hidden={activeList !== "friends"}>
                     {(requestRetry || error) && (
                         <div className={hasLoaded ? "mb-3" : "flex min-h-48 items-center justify-center"}>
                             <RequestRetryStatus retry={requestRetry} error={error} onRetry={retryFriends} />
                         </div>
-                    )}
-                    {openingError && (
-                        <RequestRetryStatus
-                            retry={null}
-                            error={openingError.message}
-                            onRetry={() => void openConversationForUser(openingError.userId)}
-                        />
                     )}
                     {!hasLoaded && !requestRetry && !error && (
                         <div className="flux-conversation-state min-h-48 gap-2" role="status">
@@ -223,6 +227,7 @@ export const FriendsPanel = ({
                                         actionsDisabled={openingUserId !== null}
                                         onOpenConversation={openConversationForUser}
                                         onRemoveFriend={confirmFriendRemoval}
+                                        onOpenProfile={onOpenProfile}
                                         openMenu={isActive && activeList === "friends" ? openFriendMenu : null}
                                         setOpenMenu={setOpenFriendMenu}
                                     />
@@ -237,11 +242,14 @@ export const FriendsPanel = ({
                         isActive={isActive}
                         {...activeRequests}
                         onRequestAction={handleFriendRequestAction}
+                        onOpenProfile={onOpenProfile}
+                        onOpenConversation={openConversationForUser}
+                        openingUserId={openingUserId}
                     />
                 )}
             </div>
 
-            <MessengerMobileNav activeSection="friends" onSelectSection={onSelectSection} />
+            <MessengerMobileNav activeSection="friends" onSelectSection={onSelectSection} onOpenProfile={onOpenOwnProfile} />
             <FriendRemoveDialog
                 friend={friendToRemove}
                 isOpen={isRemoveDialogOpen}

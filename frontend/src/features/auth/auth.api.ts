@@ -1,17 +1,40 @@
 import { API_URL } from "../../lib/config";
+import type { UserProfilePreview } from "../users/users.types";
+import type { AuthenticatedRequest } from "./authenticated-request";
+import { createApiRequestError } from "../../lib/api-request-error";
+import { runRequestAttempt } from "../../lib/request-retry";
 
-export type User = {
-    id: string;
-    name: string;
-    username: string;
+export type User = UserProfilePreview & {
     email: string;
-    image: string | null;
 };
+
+// Получает защищённый request текущей авторизации.
+// Перечитывает свои данные после reconnect через существующий GET /auth/me.
+// Возвращает пользователя без дополнительного запроса при открытии профиля.
+export const getMeWithAuthRequest = async (authenticatedRequest: AuthenticatedRequest): Promise<User> =>
+    runRequestAttempt(async (signal) => {
+        const response = await authenticatedRequest(`${API_URL}/auth/me`, { signal });
+        if (!response.ok) throw await createApiRequestError(response, "Failed to refresh your profile");
+        return ((await response.json()) as { user: User }).user;
+    });
 
 type LoginResponse = {
     user: User;
     accessToken: string;
 };
+
+// Получает выход из текущей сессии, без аргументов.
+// (!) Передаёт refresh cookie существующему endpoint и ограничивает время ожидания.
+// Завершает Promise после удаления сессии; ошибку оставляет для повторной попытки в меню.
+export const logoutRequest = async (): Promise<void> =>
+    runRequestAttempt(async (signal) => {
+        const response = await fetch(`${API_URL}/auth/logout`, {
+            method: "POST",
+            credentials: "include", // отправляем refreshToken cookie, чтобы сервер удалил сессию
+            signal,
+        });
+        if (!response.ok) throw await createApiRequestError(response, "Failed to log out. Please try again.");
+    });
 
 //
 export const loginRequest = async (identifier: string, password: string) => {

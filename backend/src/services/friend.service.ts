@@ -1,3 +1,4 @@
+import { publicUserProfileSelect } from "./user-profile-select.js";
 import { prisma } from "../lib/prisma.js";
 import { AppError } from "../errors/app-error.js";
 import { Prisma } from "../generated/prisma/client.js";
@@ -8,15 +9,13 @@ import {
     publishFriendshipRemoved,
 } from "../realtime/socket-friendships.js";
 
-const publicFriendProfileSelect = { id: true, name: true, username: true, image: true } as const;
-
 // Получает id двух участников дружбы.
 // Одним SELECT загружает их публичные профили и проверяет, что оба пользователя существуют.
 // Возвращает sender и receiver для события, не загружая связи после записи в БД.
 const getFriendshipParticipants = async (senderId: string, receiverId: string) => {
     const users = await prisma.user.findMany({
         where: { id: { in: [senderId, receiverId] } },
-        select: publicFriendProfileSelect,
+        select: publicUserProfileSelect,
     });
     const sender = users.find((user) => user.id === senderId);
     const receiver = users.find((user) => user.id === receiverId);
@@ -77,12 +76,7 @@ export const getIncomingFriendRequests = async (userId: string) => {
 
         include: {
             sender: {
-                select: {
-                    id: true,
-                    name: true,
-                    username: true,
-                    image: true,
-                },
+                select: publicUserProfileSelect,
             },
         },
 
@@ -105,8 +99,8 @@ export const acceptFriendRequest = async (requestId: string, userId: string) => 
         select: {
             status: true,
             receiverId: true,
-            sender: { select: publicFriendProfileSelect },
-            receiver: { select: publicFriendProfileSelect },
+            sender: { select: publicUserProfileSelect },
+            receiver: { select: publicUserProfileSelect },
         },
     });
 
@@ -189,11 +183,11 @@ export const getFriends = async (userId: string) => {
         select: {
             senderId: true,
             sender: {
-                select: publicFriendProfileSelect,
+                select: publicUserProfileSelect,
             },
 
             receiver: {
-                select: publicFriendProfileSelect,
+                select: publicUserProfileSelect,
             },
         },
 
@@ -217,12 +211,7 @@ export const getOutgoingFriendRequests = async (userId: string) => {
 
         include: {
             receiver: {
-                select: {
-                    id: true,
-                    name: true,
-                    username: true,
-                    image: true,
-                },
+                select: publicUserProfileSelect,
             },
         },
 

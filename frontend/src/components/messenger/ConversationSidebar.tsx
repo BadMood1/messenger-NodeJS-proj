@@ -23,6 +23,7 @@ type ConversationSidebarProps = {
     onSelectConversation: (id: string) => void;
     onDirectConversationOpened: (conversation: Conversation) => void;
     onSelectSection: (section: MessengerSection) => void;
+    onOpenProfile: () => void;
 };
 
 // Получает дату последнего сообщения или дату создания пустого диалога.
@@ -151,6 +152,7 @@ export const ConversationSidebar = ({
     onSelectConversation,
     onDirectConversationOpened,
     onSelectSection,
+    onOpenProfile,
 }: ConversationSidebarProps) => {
     const [searchQuery, setSearchQuery] = useState("");
     const searchInputRef = useRef<HTMLInputElement>(null);
@@ -245,7 +247,20 @@ export const ConversationSidebar = ({
                 ) : conversations.length === 0 ? (
                     <div className="flux-conversation-state">No conversations yet</div>
                 ) : matchingConversations.length === 0 ? (
-                    <div className="flux-conversation-state" role="status">No conversations found</div>
+                    <div className="flux-conversation-state flex-col gap-0.5">
+                        <p role="status">No conversations found</p>
+                        <NewConversationDialog
+                            conversations={conversations}
+                            onDirectConversationOpened={onDirectConversationOpened}
+                            onSelectConversation={selectConversationFromUserSearch}
+                            initialSearchQuery={searchQuery}
+                            trigger={
+                                <button type="button" className="cursor-pointer rounded-lg px-2 py-1 text-xs text-blue-600 transition-colors duration-150 hover:bg-blue-50 hover:text-cyan-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400 motion-reduce:transition-none dark:text-cyan-300 dark:hover:bg-white/5 dark:hover:text-cyan-200">
+                                    Find someone new
+                                </button>
+                            }
+                        />
+                    </div>
                 ) : (
                     matchingConversations.map((conversation) => (
                         <ConversationRow
@@ -259,7 +274,7 @@ export const ConversationSidebar = ({
                 )}
             </div>
 
-            <MessengerMobileNav activeSection="chats" onSelectSection={onSelectSection} />
+            <MessengerMobileNav activeSection="chats" onSelectSection={onSelectSection} onOpenProfile={onOpenProfile} />
         </aside>
     );
 };

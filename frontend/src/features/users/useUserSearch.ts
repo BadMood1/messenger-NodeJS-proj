@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
+import { UserProfilesContext, resolveUserProfile } from "./user-profiles";
 
 import { requestWithRetry, type RequestRetryState } from "../../lib/request-retry";
 import type { AuthenticatedRequest } from "../auth/authenticated-request";
@@ -23,10 +24,11 @@ type UseUserSearchOptions = {
     authenticatedRequest: AuthenticatedRequest;
 };
 
-// Получает введённый username, признак открытого окна и защищённый request.
+// Получает введённое имя или username, признак открытого окна и защищённый request.
 // Ждёт паузу во вводе, загружает пользователей и отменяет поиск при смене запроса/закрытии.
 // Возвращает результаты текущего запроса, состояния загрузки и ручной Retry.
 export const useUserSearch = ({ query, isEnabled, authenticatedRequest }: UseUserSearchOptions) => {
+    const profiles = useContext(UserProfilesContext);
     // обрабатываем текст из Input из NewConversationDialog
     const normalizedSearchQuery = query.trim().replace(/^@/, "").toLowerCase();
     const isSearchQueryLongEnough = normalizedSearchQuery.length >= MIN_SEARCH_CHARACTERS;
@@ -99,14 +101,14 @@ export const useUserSearch = ({ query, isEnabled, authenticatedRequest }: UseUse
             window.clearTimeout(timerId);
             controller.abort();
         };
-    }, [normalizedSearchQuery, isSearchQueryLongEnough, isEnabled, authenticatedRequest, retryVersion]);
+    }, [normalizedSearchQuery, isSearchQueryLongEnough, isEnabled, authenticatedRequest, retryVersion, profiles]);
 
     // ------- РЕЗУЛЬТАТЫ ТЕКУЩЕГО ВВОДА -------
-    // Если username изменился, скрываем предыдущие результаты сразу, до выполнения нового effect.
+    // Если поисковый текст изменился, скрываем предыдущие результаты сразу, до выполнения нового effect.
     const currentSearchState = searchState?.searchQuery === normalizedSearchQuery ? searchState : null;
 
     // Получает нажатие Retry после окончательной ошибки поиска.
-    // Очищает прежний результат и запускает новую ограниченную серию для текущего username.
+    // Очищает прежний результат и запускает новую ограниченную серию для текущего запроса.
     // Переводит UI в загрузку; сам GET выполняет effect выше.
     const retryUserSearch = () => {
         setSearchState(null);
@@ -119,7 +121,7 @@ export const useUserSearch = ({ query, isEnabled, authenticatedRequest }: UseUse
     const clearUserSearchResults = () => setSearchState(null);
 
     return {
-        users: isSearchQueryLongEnough ? (currentSearchState?.users ?? []) : [],
+        users: isSearchQueryLongEnough ? (currentSearchState?.users ?? []).map((user) => resolveUserProfile(user, profiles)) : [],
         isLoading: isSearchQueryLongEnough && (!currentSearchState || currentSearchState.isLoading),
         error: isSearchQueryLongEnough ? (currentSearchState?.error ?? null) : null,
         requestRetry: isSearchQueryLongEnough ? (currentSearchState?.requestRetry ?? null) : null,

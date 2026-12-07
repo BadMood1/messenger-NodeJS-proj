@@ -2,6 +2,7 @@ import { ArrowDownLeft, ArrowUpRight, LoaderCircle } from "lucide-react";
 import { useState } from "react";
 
 import type {
+    Friend,
     FriendRequest,
     FriendRequestAction,
     FriendRequestDirection,
@@ -22,6 +23,9 @@ type FriendRequestsListProps = {
     pendingAction: { requestId: string; action: FriendRequestAction } | null;
     actionError: { requestId: string; message: string } | null;
     onRequestAction: (request: FriendRequest, action: FriendRequestAction) => Promise<void>;
+    onOpenProfile: (user: Friend) => void;
+    onOpenConversation: (userId: string) => Promise<void>;
+    openingUserId: string | null;
 };
 
 // Получает направление, активность раздела, заявки и состояние их загрузки.
@@ -39,6 +43,9 @@ export const FriendRequestsList = ({
     pendingAction,
     actionError,
     onRequestAction,
+    onOpenProfile,
+    onOpenConversation,
+    openingUserId,
 }: FriendRequestsListProps) => {
     const isIncoming = direction === "incoming";
     const DirectionIcon = isIncoming ? ArrowDownLeft : ArrowUpRight;
@@ -108,12 +115,15 @@ export const FriendRequestsList = ({
                                 key={request.id}
                                 request={request}
                                 isIncoming={isIncoming}
-                                actionsDisabled={!isActive || pendingAction !== null}
+                                actionsDisabled={!isActive || pendingAction !== null || openingUserId !== null}
+                                isOpeningConversation={openingUserId === request.user.id}
                                 pendingAction={pendingAction?.requestId === request.id ? pendingAction.action : null}
                                 actionError={actionError?.requestId === request.id ? actionError.message : null}
                                 isMenuOpen={openRequestMenuId === request.id}
                                 onMenuOpenChange={changeRequestMenuOpen}
                                 onRequestAction={onRequestAction}
+                                onOpenProfile={onOpenProfile}
+                                onOpenConversation={onOpenConversation}
                             />
                         ))}
                     </ul>

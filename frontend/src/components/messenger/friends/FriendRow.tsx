@@ -1,8 +1,9 @@
-import { Check, Copy, LoaderCircle, MoreHorizontal, UserMinus, UserRound } from "lucide-react";
+import { Check, Copy, LoaderCircle, MoreHorizontal, UserRound } from "lucide-react";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 
 import type { Friend } from "../../../features/friends/friends.types";
-import { getInitials } from "../../../lib/get-initials";
+import { FriendUserDetails } from "./FriendUserDetails";
+import { FriendshipActionItems } from "./FriendshipActionItems";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "../../ui/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../../ui/dropdown-menu";
 
@@ -15,39 +16,39 @@ type FriendRowProps = {
     actionsDisabled: boolean;
     onOpenConversation: (userId: string) => Promise<void>;
     onRemoveFriend: (friend: Friend) => void;
+    onOpenProfile: (friend: Friend) => void;
     openMenu: OpenFriendMenu | null;
     setOpenMenu: Dispatch<SetStateAction<OpenFriendMenu | null>>;
 };
 
-// Получает компонент пункта Radix и обработчики двух действий.
+// Получает компонент пункта Radix и обработчики профиля, копирования и удаления.
 // Собирает одинаковые пункты для ПКМ и кнопки троеточия.
 // Возвращает меню без дублирования его содержимого в двух местах.
-const FriendActionItems = ({ Item, onCopy, onRemove }: {
+const FriendActionItems = ({ Item, onProfile, onCopy, onRemove }: {
     Item: typeof ContextMenuItem;
+    onProfile: () => void;
     onCopy: () => void;
     onRemove: () => void;
 }) => (
     <>
-        <Item disabled><UserRound aria-hidden="true" /> Go to Profile</Item>
+        <Item onSelect={onProfile}><UserRound aria-hidden="true" /> Go to Profile</Item>
         <Item onSelect={onCopy}><Copy aria-hidden="true" /> Copy username</Item>
         <div role="separator" className="my-1 h-px bg-blue-100/80 dark:bg-white/8" />
-        <Item onSelect={onRemove} className="text-rose-600 focus:bg-rose-50 dark:text-rose-300 dark:focus:bg-rose-400/10">
-            <UserMinus aria-hidden="true" /> Remove friend
-        </Item>
+        <FriendshipActionItems Item={Item} status="FRIENDS" onRemove={onRemove} />
     </>
 );
 
 // Получает друга, состояние открытия чата и обработчики действий.
-// По основной кнопке открывает DIRECT; ПКМ, удержание и троеточие показывают меню.
+// По свободной области открывает DIRECT, по аватару и username — профиль; ПКМ и удержание показывают меню.
 // Возвращает строку с одним дополнительным действием и коротким подтверждением копирования.
-export const FriendRow = ({ friend, isOpening, actionsDisabled, onOpenConversation, onRemoveFriend, openMenu, setOpenMenu }: FriendRowProps) => {
-    const displayName = friend.name || friend.username;
+export const FriendRow = ({ friend, isOpening, actionsDisabled, onOpenConversation, onRemoveFriend, onOpenProfile, openMenu, setOpenMenu }: FriendRowProps) => {
     const isMenuOpen = openMenu?.friendId === friend.id;
     const isContextMenuOpen = isMenuOpen && openMenu.kind === "context";
     const isDropdownMenuOpen = isMenuOpen && openMenu.kind === "dropdown";
     const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
     const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const actionAfterMenuRef = useRef<(() => void) | null>(null);
+    const friendButtonRef = useRef<HTMLButtonElement>(null);
     useEffect(() => () => clearTimeout(feedbackTimerRef.current), []);
 
     // Получает тип меню и изменение видимости от Radix.
@@ -76,7 +77,7 @@ export const FriendRow = ({ friend, isOpening, actionsDisabled, onOpenConversati
     };
 
     // Получает закрытие dropdown или context menu после выбора действия.
-    // Если выбрано удаление, сначала завершает закрытие меню, затем открывает подтверждение.
+    // Если выбрано удаление или профиль, завершает закрытие меню, затем открывает модалку.
     // Передаёт фокус модалке без конкуренции с восстановлением фокуса Radix menu.
     const finishMenuAction = (event: Event) => {
         if (openMenu) event.preventDefault(); // При переключении фокус уже нужен новому меню.
@@ -88,6 +89,12 @@ export const FriendRow = ({ friend, isOpening, actionsDisabled, onOpenConversati
     };
 
     const menuActions = {
+        onProfile: () => {
+            actionAfterMenuRef.current = () => {
+                friendButtonRef.current?.focus();
+                onOpenProfile(friend);
+            };
+        },
         onCopy: () => void copyUsername(),
         onRemove: () => { actionAfterMenuRef.current = () => onRemoveFriend(friend); },
     };
@@ -95,28 +102,21 @@ export const FriendRow = ({ friend, isOpening, actionsDisabled, onOpenConversati
     return (
         <ContextMenu modal={false} open={isContextMenuOpen} onOpenChange={(open) => changeMenuOpen("context", open)}>
             <ContextMenuTrigger asChild disabled={actionsDisabled}>
-                <li className="flux-friend-row">
-                    <button type="button" className="flux-friend-open" disabled={actionsDisabled}
+                <li className="flux-friend-row relative gap-3 px-3 py-3.5">
+                    <button ref={friendButtonRef} type="button" className="flux-friend-open" disabled={actionsDisabled}
                         aria-label={`Open chat with @${friend.username}`} aria-busy={isOpening}
                         onClick={() => {
                             // Отпускание после touch-удержания не должно открыть ещё и переписку.
                             if (!isMenuOpen) void onOpenConversation(friend.id);
-                        }}>
-                        <span className="flux-conversation-avatar overflow-hidden" aria-hidden="true">
-                            {friend.image ? <img src={friend.image} alt="" className="size-full object-cover" /> : getInitials(displayName)}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{displayName}</span>
-                            <span className="mt-0.5 block truncate text-xs text-slate-500 dark:text-slate-400">@{friend.username}</span>
-                        </span>
-                        {isOpening && <LoaderCircle size={16} className="shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
-                    </button>
-                    {copyFeedback && <span className="flux-friend-copy-feedback" role="status">
+                        }} />
+                    <FriendUserDetails user={friend} disabled={actionsDisabled} isMenuOpen={isMenuOpen} onOpenProfile={onOpenProfile} />
+                    {isOpening && <LoaderCircle size={16} className="pointer-events-none relative shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+                    {copyFeedback && <span className="flux-friend-copy-feedback pointer-events-none relative" role="status">
                         {copyFeedback === "Copied" && <Check size={13} aria-hidden="true" />}{copyFeedback}
                     </span>}
                     <DropdownMenu modal={false} open={isDropdownMenuOpen} onOpenChange={(open) => changeMenuOpen("dropdown", open)}>
                         <DropdownMenuTrigger asChild>
-                            <button type="button" className="flux-icon-button flux-friend-more size-8 shrink-0" disabled={actionsDisabled}
+                            <button type="button" className="flux-icon-button flux-friend-more relative size-8 shrink-0" disabled={actionsDisabled}
                                 aria-label={`Actions for @${friend.username}`}>
                                 <MoreHorizontal size={18} aria-hidden="true" />
                             </button>

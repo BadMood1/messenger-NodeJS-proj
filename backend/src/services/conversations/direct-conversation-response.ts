@@ -1,3 +1,4 @@
+import { publicUserProfileSelect } from "../user-profile-select.js";
 import { prisma } from "../../lib/prisma.js";
 import { AppError } from "../../errors/app-error.js";
 import { Prisma } from "../../generated/prisma/client.js";
@@ -32,12 +33,7 @@ export const loadDirectConversationResponses = async (userId: string, conversati
                     members: {
                         include: {
                             user: {
-                                select: {
-                                    id: true,
-                                    name: true,
-                                    username: true,
-                                    image: true,
-                                },
+                                select: publicUserProfileSelect,
                             },
                         },
                     },
